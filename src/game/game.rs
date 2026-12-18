@@ -17,12 +17,22 @@ pub enum ActionRecord {
         pos2: BoardPos,
         rev: bool,
     },
+    Flip {
+        pos: BoardPos,
+    },
+    NewPass,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum ScreenState {
     #[default] Game, 
     Settings, Help,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, strum_macros::Display, PartialOrd, Ord)]
+#[strum(serialize_all = "title_case")]
+pub enum GameVariant {
+    Easy, Medium, Hard, GoldRush,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
@@ -36,8 +46,11 @@ pub struct GameState {
     pub already_won: bool,
     pub num_wins: i32,
 
+    pub variant: GameVariant,
     #[serde(default)]
     pub screen_state: ScreenState,
+    #[serde(skip)]
+    pub new_player: bool,
 
     pub allow_undo: bool,
     pub auto_play: bool,
@@ -58,7 +71,9 @@ impl GameState {
     }
 
     pub fn init() -> Self {
-        let mut res = Self {
+        let variant = GameVariant::Easy;
+
+        let res = Self {
             board: Board::empty(),
             deal: vec![],
             animation_key: 0,
@@ -66,13 +81,16 @@ impl GameState {
             undo_stack: vec![],
             already_won: false,
             num_wins: 0,
+
+            variant,
             screen_state: ScreenState::Game,
+            new_player: true,
+
             allow_undo: true,
             auto_play: true,
             skin: Skin::default(),
         };
 
-        res.new_game();
         res
     }
 
@@ -186,10 +204,21 @@ impl GameState {
         // LocalStorage.save_game_state(&self);
     }
 
+    fn num_cards_to_deal(&self) -> usize {
+        match self.variant {
+            GameVariant::Easy => 1,
+            GameVariant::Medium => 2,
+            GameVariant::Hard => 3,
+            GameVariant::GoldRush => 4u32.saturating_sub(self.board.num_passes) as _,
+        }
+    }
+
     pub fn onclick(&mut self, pos: BoardPos) {
         if self.is_busy() { return; }
 
         if DepotRole::role(pos.depot_index) == Some(DepotRole::Stock) {
+            // todo: use num_cards_to_deal, ensure dealt cards are reversed, and add logic for refreshing stock
+
             let mut src = self.board.top_pos(pos.depot_index);
             src.card_index = src.card_index.saturating_sub(3);
             let dest = self.board.top_pos(DepotRole::Waste.id(0));
