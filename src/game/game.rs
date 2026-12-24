@@ -26,7 +26,7 @@ pub enum ActionRecord {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum ScreenState {
     #[default] Game, 
-    Settings, Help,
+    Settings, NewGame, Help,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, strum_macros::Display, PartialOrd, Ord)]
@@ -83,7 +83,7 @@ impl GameState {
             num_wins: 0,
 
             variant,
-            screen_state: ScreenState::Game,
+            screen_state: ScreenState::NewGame,
             new_player: true,
 
             allow_undo: true,
@@ -95,7 +95,6 @@ impl GameState {
     }
 
     pub fn can_stack(&self, back: Card, front: Card) -> bool {
-        !back.tapped &&
         back.suit.color() != front.suit.color() && front.rank + 1 == back.rank
     }
 
@@ -111,6 +110,7 @@ impl GameState {
             return false;
         }
         let slice = &self.board.depots[depot][ord..];
+        if slice[0].tapped { return false; }
 
         let Some(role) = DepotRole::role(depot) else { return false };
         match role {
@@ -152,6 +152,21 @@ impl GameState {
         }
     }
 
+    fn do_move_raw(&mut self, pos1: BoardPos, pos2: BoardPos, rev: bool) {
+        self.board.do_move(pos1, pos2, rev);
+        self.history.push(ActionRecord::Move { pos1, pos2, rev });
+    }
+
+    fn do_flip_raw(&mut self, pos: BoardPos) {
+        self.board.do_flip(pos);
+        self.history.push(ActionRecord::Flip { pos });
+    }
+
+    fn do_new_pass_raw(&mut self) {
+        self.board.num_passes += 1;
+        self.history.push(ActionRecord::NewPass);
+    }
+
     pub fn is_busy(&self) -> bool {
         self.is_acting()
     }
@@ -179,11 +194,14 @@ impl GameState {
                 ActionRecord::Move { pos1, pos2, rev } => {
                     self.board.do_move(pos2, pos1, rev)
                 },
-                ActionRecord::Split { pos } => {
-                    self.board.do_split(pos, true);
+                ActionRecord::Flip { pos } => {
+                    self.board.do_flip(pos);
+                },
+                ActionRecord::NewPass => {
+                    self.board.num_passes -= 1;
                 },
             }
-            if !overr { self.board.advance_actions(); } // no animation, as repeated card moves on same card causes problems
+            self.board.advance_actions(); // no animation, as repeated card moves on same card causes problems
         }
         // LocalStorage.save_game_state(&self);
     }
@@ -213,17 +231,31 @@ impl GameState {
         }
     }
 
+
+    pub fn can_refresh_stock(&self) -> bool {
+        self.variant != GameVariant::GoldRush || self.board.num_passes < 3
+    }
+
     pub fn onclick(&mut self, pos: BoardPos) {
         if self.is_busy() { return; }
 
         if DepotRole::role(pos.depot_index) == Some(DepotRole::Stock) {
-            // todo: use num_cards_to_deal, ensure dealt cards are reversed, and add logic for refreshing stock
-
-            let mut src = self.board.top_pos(pos.depot_index);
-            src.card_index = src.card_index.saturating_sub(3);
-            let dest = self.board.top_pos(DepotRole::Waste.id(0));
-            self.board.do_move(src, dest);
-            self.history.push(ActionRecord::Move { pos1: src, pos2: dest, auto: false, rev: false });
+            if self.board.depots[pos.depot_index].is_empty() {
+                if !self.can_refresh_stock() { return; }
+                if self.board.depots[DepotRole::Waste.id(0)].is_empty() { return; }
+                let src = BoardPos::new(DepotRole::Waste.id(0), 0);
+                let dest = BoardPos::new(pos.depot_index, 0);
+                self.undo_stack.push(self.history.len());
+                self.do_move_raw(src, dest, true);
+                self.do_new_pass_raw();
+            } else {
+                let mut src = self.board.top_pos(pos.depot_index);
+                src.card_index = src.card_index.saturating_sub(self.num_cards_to_deal());
+                let dest = self.board.top_pos(DepotRole::Waste.id(0));
+                
+                self.undo_stack.push(self.history.len());
+                self.do_move_raw(src, dest, true);
+            }
             return;
         }
 

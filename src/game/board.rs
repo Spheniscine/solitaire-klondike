@@ -136,6 +136,12 @@ impl Board {
         );
     }
 
+    pub fn do_flip(&mut self, pos: BoardPos) {
+        self.selected = None;
+        let entry = &mut self.depots[pos.depot_index][pos.card_index];
+        entry.tapped = !entry.tapped;
+    }
+
     pub fn advance_actions(&mut self) {
         for act in self.animation_acts.drain(..) {
             match act {
