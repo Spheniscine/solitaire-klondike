@@ -125,11 +125,28 @@ pub fn BoardComponent(
 
     let waste_background_x = pos_x(DepotRole::Tableau.number_of()) - spacer_x - 0.4;
 
+    let num_passes_pos = Vec2::new(pos_x(DepotRole::Foundation.number_of()) + 3., pos_y(0));
+    let num_passes_width = get_pos(DepotRole::Stock.id(0), 0).x - num_passes_pos.x - spacer_x;
+
     rsx! {
         div {
             position: "absolute",
             top: rem(position.y),
             left: rem(position.x),
+
+            // Indicator for number of passes
+            div {
+                position: "absolute",
+                top: rem(num_passes_pos.y),
+                left: rem(num_passes_pos.x),
+                font_size: rem(3.75),
+                color: "#fff",
+                width: rem(num_passes_width),
+                text_align: "right",
+                "# passes:"
+                br {}
+                "{board.num_passes}"
+            }
 
             // Waste Divider
             div {
