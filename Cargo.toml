@@ -10,6 +10,8 @@ edition = "2021"
 dioxus = { version = "0.6.3", features = [] }
 enum-map = "3.1.0"
 getrandom = { version = "0.4.4", features = ["wasm_js"] }
+glam = "0.34.4"
+phf = { version = "0.14.0", features = ["macros"] }
 rand = "0.10.5"
 serde = "1.0.230"
 serde_tuple = "1.1.3"

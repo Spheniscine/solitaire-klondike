@@ -72,11 +72,14 @@ impl SuitSkin {
     pub fn font(self) -> &'static str {
         match self {
             SuitSkin::Animals => "'Noto Color Emoji'",
-            SuitSkin::Shapes => "'Noto Sans Symbols 2'",
-            SuitSkin::Traditional => "KaTeX_Suits", // links to custom version of Katex/MLModern that has filled card suits
+            SuitSkin::Shapes => SYMBOLS_2_FONT_STR,
+            SuitSkin::Traditional => KATEX_SUITS_FONT_STR, // links to custom version of Katex/MLModern that has filled card suits
         }
     }
 }
+
+pub const SYMBOLS_2_FONT_STR: &str = "'Noto Sans Symbols 2'";
+pub const KATEX_SUITS_FONT_STR: &str = "KaTeX_Suits";
 
 const COLOR_AMBER: [&str; 2] = ["#b70", "#ffb433"];
 const COLOR_GREEN: [&str; 2] = ["#062", "#00ff55"];
