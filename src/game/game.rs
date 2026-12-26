@@ -214,11 +214,18 @@ impl GameState {
     }
 
     pub fn new_game(&mut self) {
+        self.screen_state = ScreenState::NewGame;
+    }
+
+    pub fn new_game_with_variant(&mut self, variant: GameVariant) {
+        self.variant = variant;
         let deal = Self::new_deal(&mut rand::rng());
         self.board = Board::from_deal(&deal);
         self.deal = deal;
+        self.undo_stack.clear();
         self.history.clear();
         self.already_won = false;
+        self.screen_state = ScreenState::Game;
         // LocalStorage.save_game_state(&self);
     }
 

@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::{components::{Emoji, SkinTrait}, game::{Card, ColorMode, KATEX_SUITS_FONT_STR, Skin, SuitSkin}};
+use crate::{components::{Emoji, SkinTrait}, game::{Card, ColorMode, RANK_FONT_STR, Skin, SuitSkin}};
 
 impl Skin {
     fn render_suit_internal(&self, card: &Card, text_mode: bool) -> Element {
@@ -31,7 +31,7 @@ impl SkinTrait<Card> for Skin {
     fn render_rank(&self, card: &Card) -> Element {
         rsx! {
             span {
-                font_family: KATEX_SUITS_FONT_STR,
+                font_family: RANK_FONT_STR,
                 {self.ranks.rank_text(card.rank)}
             }
         }

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use glam::Vec2;
 
-use crate::{components::rem, game::{ColorMode, KATEX_SUITS_FONT_STR}};
+use crate::{components::rem, game::{ColorMode, RANK_FONT_STR}};
 
 pub trait SkinTrait<C>: PartialEq + Clone {
     fn get_color(&self, card: &C, mode: ColorMode) -> String;
@@ -104,7 +104,7 @@ pub fn CardComponent<C: PartialEq + Clone + 'static, S: SkinTrait<C> + 'static>(
                                 // bottom: pt(0.5),
                                 border_radius: pt(1.),
                                 color: "#000",
-                                font_family: KATEX_SUITS_FONT_STR,
+                                font_family: RANK_FONT_STR,
                                 font_size: pt(4.),
                                 height: pt(4.5),
                                 display: "flex",
