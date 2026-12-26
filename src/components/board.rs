@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use glam::Vec2;
 
-use crate::{components::{CARD_BORDER_RADIUS_RATIO, CARD_HEIGHT_RATIO, CardComponent, CardFrame, Movement, SkinTrait, rem}, game::{AnimationAct, AnimationKey, Board, BoardPos, Card, DepotRole, NUM_DEPOTS, Skin, Suit}};
+use crate::{components::{CARD_BORDER_RADIUS_RATIO, CARD_HEIGHT_RATIO, CardComponent, CardFrame, Movement, SkinTrait, rem}, game::{AnimationAct, AnimationKey, Board, BoardPos, Card, DepotRole, NUM_DEPOTS, RANK_MAX, Skin, Suit}};
 
 #[component]
 pub fn BoardComponent(
@@ -65,7 +65,7 @@ pub fn BoardComponent(
             DepotRole::Waste => 
                 None,
             DepotRole::Tableau => 
-                Some(rsx!{})
+                Some(skin.render_rank(&Card { rank: RANK_MAX, suit: Suit::Spades, tapped: false }))
         }
     };
 

@@ -5,7 +5,7 @@ use rand::{Rng, seq::SliceRandom};
 use serde::{Deserialize, Serialize};
 use strum::{EnumCount, IntoEnumIterator};
 
-use crate::{game::{Board, BoardPos, Card, DECK_SIZE, DepotRole, NUM_RANKS, RANKS, Skin, Suit}};
+use crate::game::{Board, BoardPos, Card, DECK_SIZE, DepotRole, NUM_RANKS, RANK_MAX, RANKS, Skin, Suit};
 
 pub const ANIMATION_DURATION: Duration = Duration::from_millis(200);
 pub type AnimationKey = u16;
@@ -146,7 +146,7 @@ impl GameState {
                 if let Some(&c) = depot2.last() {
                     self.can_stack(c, card)
                 } else {
-                    true
+                    card.rank == RANK_MAX
                 }
             },
         }
