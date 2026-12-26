@@ -271,8 +271,8 @@ impl GameState {
 
             let dest = BoardPos::new(pos.depot_index, pos.card_index.wrapping_add(1));
             if !self.can_move(src, dest) { return; }
-            self.board.do_move(src, dest);
-            self.history.push(ActionRecord::Move { pos1: src, pos2: dest, auto: false, rev: false });
+            self.undo_stack.push(self.history.len());
+            self.do_move_raw(src, dest, false);
         } else {
             if self.can_select(pos) {
                 self.board.selected = Some(pos);
@@ -283,12 +283,11 @@ impl GameState {
     pub fn ondoubleclick(&mut self, pos: BoardPos) {
         if self.is_busy() { return; }
         if !self.can_select(pos) { return; } // needed, or illegal stacks can still be moved this way!
-        let it = DepotRole::Foundation.range().chain(DepotRole::FreeCell.range());
-        for dest in it {
+        for dest in DepotRole::Foundation.range() {
             let dest = BoardPos::new(dest, self.board.depots[dest].len());
             if self.can_move(pos, dest) {
-                self.board.do_move(pos, dest);
-                self.history.push(ActionRecord::Move { pos1: pos, pos2: dest, auto: false, rev: false });
+                self.undo_stack.push(self.history.len());
+                self.do_move_raw(pos, dest, false);
                 return;
             }
         }
@@ -320,24 +319,34 @@ impl GameState {
 
     pub fn check_auto_moves(&mut self) {
         if self.is_busy() { return; }
+
+        // flip exposed facedown cards, happens regardless of autoplay setting
+        for depot in DepotRole::Tableau.range() {
+            if self.board.depots[depot].last().is_some_and(|card| card.tapped) {
+                let pos = self.board.last_pos(depot);
+                self.do_flip_raw(pos);
+            }
+        }
+
         if !self.auto_play { return; }
 
         let safe_sorts = self.get_safe_sorts();
         let it = [
             DepotRole::Waste,
-            DepotRole::FreeCell,
             DepotRole::Tableau,
         ].iter().flat_map(|r| r.range());
 
         for depot in it {
+            // do not autostack from waste for variants that deal more than one card, as it's not guaranteed safe
+            if DepotRole::role(depot) == Some(DepotRole::Waste) && self.num_cards_to_deal() > 1 { continue; }
+
             if let Some(card) = self.board.depots[depot].last() {
                 if safe_sorts[card.suit] != card.rank { continue; }
                 let src = BoardPos::new(depot, self.board.depots[depot].len() - 1);
                 for dest in DepotRole::Foundation.range() {
                     let dest = BoardPos::new(dest, self.board.depots[dest].len());
                     if !self.can_move(src, dest) { continue; }
-                    self.board.do_move(src, dest);
-                    self.history.push(ActionRecord::Move { pos1: src, pos2: dest, auto: true, rev: false });
+                    self.do_move_raw(src, dest, false);
                     return;
                 }
             }
@@ -359,21 +368,21 @@ impl GameState {
             self.check_auto_moves();
         }
 
-        if !self.is_busy() { LocalStorage.save_game_state(&self); }
+        // if !self.is_busy() { LocalStorage.save_game_state(&self); }
     }
 
-    pub fn new_settings_state(&self) -> SettingsState {
-        SettingsState {
-            allow_undo: self.allow_undo,
-            auto_play: self.auto_play,
-            skin: self.skin,
-        }
-    }
+    // pub fn new_settings_state(&self) -> SettingsState {
+    //     SettingsState {
+    //         allow_undo: self.allow_undo,
+    //         auto_play: self.auto_play,
+    //         skin: self.skin,
+    //     }
+    // }
 
-    pub fn apply_settings(&mut self, settings: &SettingsState){
-        self.allow_undo = settings.allow_undo;
-        self.auto_play = settings.auto_play;
-        self.skin = settings.skin;
-        LocalStorage.save_game_state(&self);
-    }
+    // pub fn apply_settings(&mut self, settings: &SettingsState){
+    //     self.allow_undo = settings.allow_undo;
+    //     self.auto_play = settings.auto_play;
+    //     self.skin = settings.skin;
+    //     LocalStorage.save_game_state(&self);
+    // }
 }
