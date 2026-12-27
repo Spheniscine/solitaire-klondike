@@ -34,7 +34,7 @@ pub fn NewGame(game_state: Signal<GameState>) -> Element {
             p {
                 margin_top: rem(10.),
 
-                "Welcome to Ark Solitaire!"
+                "Welcome to Klondike Solitaire!"
                 br {}
                 "Please choose a variant:",
             }
