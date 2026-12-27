@@ -324,6 +324,13 @@ impl GameState {
         foundation_ranks
     }
 
+    fn safe_to_sort_from_waste(&self) -> bool {
+        // do not autostack from waste for variants that deal more than one card, as it's not guaranteed safe
+        // Gold Rush is safe after first pass, as the third and last pass is one-card deal, so cards can't be made inaccessible by sorting from the waste
+        self.variant == GameVariant::Easy ||
+        self.variant == GameVariant::GoldRush && self.board.num_passes > 1
+    }
+
     pub fn check_auto_moves(&mut self) {
         if self.is_busy() { return; }
 
@@ -344,8 +351,7 @@ impl GameState {
         ].iter().flat_map(|r| r.range());
 
         for depot in it {
-            // do not autostack from waste for variants that deal more than one card, as it's not guaranteed safe
-            if DepotRole::role(depot) == Some(DepotRole::Waste) && self.num_cards_to_deal() > 1 { continue; }
+            if DepotRole::role(depot) == Some(DepotRole::Waste) && !self.safe_to_sort_from_waste() { continue; }
 
             if let Some(card) = self.board.depots[depot].last() {
                 if safe_sorts[card.suit] != card.rank { continue; }
