@@ -70,7 +70,7 @@ pub fn Help(mut game_state: Signal<GameState>) -> Element {
 
     rsx! {
         div {
-            style: "display: flex; flex-direction: column; align-items: center; font-size: 4rem; color: #fff; padding: 4rem;",
+            style: "display: flex; flex-direction: column; align-items: center; font-size: 3.9rem; color: #fff; padding: 4rem;",
             class: "help",
 
             div {
